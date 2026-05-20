@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "ClickEvent": {
+      "title": "Click Event",
+      "description": "Tracks a user click on a resource in the hub.",
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "description": "The ID or name of the resource clicked."
+        },
+        "resourceType": {
+          "type": "string",
+          "description": "The category of the resource (video, pdf, promo).",
+          "enum": ["video", "pdf", "promo", "contact"]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the click occurred."
+        },
+        "userAgent": {
+          "type": "string",
+          "description": "Browser user agent."
+        },
+        "browserType": {
+          "type": "string",
+          "description": "Simplified browser name (Chrome, Safari, etc.)"
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "Visitor IP address."
+        },
+        "pageUrl": {
+          "type": "string",
+          "description": "The URL of the page where the click occurred."
+        },
+        "campaignId": {
+          "type": "string",
+          "description": "Optional ID from Zoho campaigns."
+        }
+      },
+      "required": ["resourceId", "resourceType", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/clicks/{clickId}": {
+      "schema": "ClickEvent",
+      "description": "Collection of all click tracking events."
+    }
+  }
+}

@@ -1,0 +1,56 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: clicks
+// Document ID: auto-generated
+// Fields:
+//   - resourceId: string (required) - The ID of the resource clicked
+//   - resourceType: string (required) - video, pdf, promo, contact
+//   - timestamp: timestamp (required) - When the click happened
+//   - userAgent: string (optional) - Browser info
+//   - campaignId: string (optional) - Zoho campaign ID
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "dyonashton@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // Validation for ClickEvent
+    function isValidClick(data) {
+      return data.resourceId is string && data.resourceId.size() > 0 && data.resourceId.size() < 200 &&
+             data.resourceType in ['video', 'pdf', 'promo', 'contact'] &&
+             data.timestamp is timestamp &&
+             (!('userAgent' in data) || (data.userAgent is string && data.userAgent.size() < 500)) &&
+             (!('browserType' in data) || (data.browserType is string && data.browserType.size() < 100)) &&
+             (!('ipAddress' in data) || (data.ipAddress is string && data.ipAddress.size() < 100)) &&
+             (!('pageUrl' in data) || (data.pageUrl is string && data.pageUrl.size() < 500)) &&
+             (!('campaignId' in data) || (data.campaignId is string && data.campaignId.size() < 100));
+    }
+
+    match /clicks/{clickId} {
+      // Allow anyone to create a click event (for tracking visitors)
+      // We don't require auth for tracking to ensure we capture all traffic
+      allow create: if isValidClick(request.resource.data);
+      
+      // Only admins can read or manage click data
+      allow read, update, delete: if isAdmin();
+    }
+    
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}
